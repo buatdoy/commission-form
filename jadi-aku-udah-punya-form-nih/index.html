@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Commission Form</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://unpkg.com/pdf-lib/dist/pdf-lib.min.js"></script>
+    <script src="./config.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <aside class="hero-panel">
+        <p class="eyebrow">MO-VUS</p>
+        <h1>Commission Submission Desk</h1>
+        <p class="hero-copy">
+          Isi data komisi, generate PDF form, bikin draft Gmail, dan catat ke
+          Google Sheets dalam satu alur.
+        </p>
+
+        <div class="hero-notes">
+          <div class="note-card">
+            <span class="note-label">Email Flow</span>
+            <p>Draft dibuat ke approver utama lengkap dengan CC tim terkait.</p>
+          </div>
+          <div class="note-card">
+            <span class="note-label">Approval Sync</span>
+            <p>
+              Balasan email dengan keyword <strong>approve</strong> akan
+              mengubah status row di sheet.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <main class="form-panel">
+        <form id="commission-form" class="commission-form">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">Form</p>
+              <h2>Commission Request</h2>
+            </div>
+            <div id="status-pill" class="status-pill">Ready</div>
+          </div>
+
+          <section class="form-grid">
+            <label>
+              <span>Tipe Form</span>
+              <select id="formType" name="formType" required>
+                <option value="Handover Commission">Handover Commission</option>
+                <option value="House Visit Commission">House Visit Commission</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Submission ID</span>
+              <input id="submissionId" name="submissionId" type="text" readonly />
+            </label>
+
+            <label>
+              <span>Tanggal Pengajuan</span>
+              <input id="submissionDate" name="submissionDate" type="date" required />
+            </label>
+
+            <label>
+              <span>Jenis Komisi</span>
+              <select id="commissionType" name="commissionType" required>
+                <option value="">Pilih jenis komisi</option>
+                <option value="Sales Commission">Sales Commission</option>
+                <option value="Referral Commission">Referral Commission</option>
+                <option value="Project Commission">Project Commission</option>
+                <option value="Bonus Commission">Bonus Commission</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Nama Agen</span>
+              <input id="agentName" name="agentName" type="text" list="agentList" required />
+            </label>
+
+            <label>
+              <span>Nama Klien / Deal</span>
+              <input id="dealName" name="dealName" type="text" required />
+            </label>
+
+            <label>
+              <span>Total Komisi</span>
+              <input
+                id="totalCommission"
+                name="totalCommission"
+                type="number"
+                min="0"
+                step="0.01"
+                required
+              />
+            </label>
+
+            <label>
+              <span>Mata Uang</span>
+              <select id="currency" name="currency" required>
+                <option value="IDR">IDR</option>
+                <option value="JPY">JPY</option>
+                <option value="USD">USD</option>
+              </select>
+            </label>
+
+            <label>
+              <span>Periode</span>
+              <input id="period" name="period" type="month" required />
+            </label>
+
+            <label>
+              <span>Brand</span>
+              <input id="brand" name="brand" type="text" placeholder="Contoh: Toyota" />
+            </label>
+
+            <label>
+              <span>Type of Car</span>
+              <input id="carType" name="carType" type="text" placeholder="Contoh: Avanza" />
+            </label>
+
+            <label>
+              <span>Tanggal Customer / Submission</span>
+              <input id="customerSubmissionDate" name="customerSubmissionDate" type="date" />
+            </label>
+
+            <label>
+              <span>Rate Komisi</span>
+              <input
+                id="commissionRate"
+                name="commissionRate"
+                type="number"
+                min="0"
+                step="0.01"
+                placeholder="Opsional, bisa auto dari master agen"
+              />
+            </label>
+
+            <label class="full-width">
+              <span>Keterangan</span>
+              <textarea id="notes" name="notes" rows="4"></textarea>
+            </label>
+
+            <label class="full-width">
+              <span>Customer / Referral Details</span>
+              <textarea
+                id="customerDetails"
+                name="customerDetails"
+                rows="4"
+                placeholder="Contoh: 24 February 2026 - MUHAMAD NUR SAMSUDIN"
+              ></textarea>
+            </label>
+          </section>
+
+          <section class="toggle-section">
+            <div class="section-head compact">
+              <div>
+                <p class="section-kicker">Master Data</p>
+                <h3>Agent Upload</h3>
+              </div>
+            </div>
+
+            <label class="upload-card">
+              <span>Upload Master Agen</span>
+              <input
+                id="agentMasterFile"
+                name="agentMasterFile"
+                type="file"
+                accept=".csv,application/json"
+              />
+              <small>
+                Format CSV/JSON dengan kolom
+                <code>agentName,bankName,accountName,accountNumber,commissionRate</code>.
+              </small>
+            </label>
+
+            <datalist id="agentList"></datalist>
+          </section>
+
+          <section class="toggle-section">
+            <div class="section-head compact">
+              <div>
+                <p class="section-kicker">Transfer</p>
+                <h3>Bank Details</h3>
+              </div>
+            </div>
+
+            <section class="form-grid">
+              <label>
+                <span>Bank Name</span>
+                <input id="bankName" name="bankName" type="text" required />
+              </label>
+
+              <label>
+                <span>Account Name</span>
+                <input id="accountName" name="accountName" type="text" required />
+              </label>
+
+              <label class="full-width">
+                <span>Account Number</span>
+                <input id="accountNumber" name="accountNumber" type="text" required />
+              </label>
+            </section>
+          </section>
+
+          <section class="toggle-section">
+            <div class="section-head compact">
+              <div>
+                <p class="section-kicker">Action</p>
+                <h3>Automation Options</h3>
+              </div>
+            </div>
+
+            <div class="toggle-grid">
+              <label class="toggle-card">
+                <input id="generatePdf" name="generatePdf" type="checkbox" checked />
+                <div>
+                  <strong>Generate PDF</strong>
+                  <p>Buat file PDF dari template form.</p>
+                </div>
+              </label>
+
+              <label class="toggle-card">
+                <input id="createGmailDraft" name="createGmailDraft" type="checkbox" checked />
+                <div>
+                  <strong>Buat Draft Gmail</strong>
+                  <p>Kirim ke approver utama dengan CC otomatis.</p>
+                </div>
+              </label>
+
+              <label class="toggle-card">
+                <input id="logToSheets" name="logToSheets" type="checkbox" checked />
+                <div>
+                  <strong>Simpan ke Google Sheets</strong>
+                  <p>Masukkan raw data komisi untuk pelaporan.</p>
+                </div>
+              </label>
+            </div>
+
+            <label class="upload-card">
+              <span>PDF Template</span>
+              <input id="pdfTemplate" name="pdfTemplate" type="file" accept="application/pdf" />
+              <small>
+                Upload template PDF yang punya AcroForm fields. Nama field bisa
+                disesuaikan di <code>config.js</code>.
+              </small>
+            </label>
+          </section>
+
+          <section class="recipients-section">
+            <div class="section-head compact">
+              <div>
+                <p class="section-kicker">Recipients</p>
+                <h3>Draft Email Target</h3>
+              </div>
+            </div>
+
+            <label class="full-width">
+              <span>To</span>
+              <input id="emailTo" name="emailTo" type="email" readonly />
+            </label>
+
+            <label class="full-width">
+              <span>CC</span>
+              <textarea id="emailCc" name="emailCc" rows="3" readonly></textarea>
+            </label>
+          </section>
+
+          <div class="form-actions">
+            <button type="submit" class="primary-button">Process Submission</button>
+            <button type="button" id="downloadPdfOnly" class="secondary-button">
+              Download PDF Only
+            </button>
+          </div>
+
+          <section class="result-section">
+            <div class="section-head compact">
+              <div>
+                <p class="section-kicker">Result</p>
+                <h3>Latest Activity</h3>
+              </div>
+            </div>
+            <pre id="resultLog" class="result-log">Belum ada proses.</pre>
+          </section>
+        </form>
+      </main>
+    </div>
+  </body>
+</html>
